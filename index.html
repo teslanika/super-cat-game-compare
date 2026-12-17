@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Super Cat: one prompt, four agents</title>
+<title>Super Cat: one prompt, four runs</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -70,12 +70,6 @@
     display: grid;
     gap: var(--gap);
     padding: var(--gap);
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-  }
-  main[data-layout="focus"] {
-    grid-template-columns: 3fr 1fr;
-    grid-template-rows: 1fr 1fr 1fr;
   }
 
   .tile {
@@ -176,7 +170,7 @@
 </head>
 <body>
 <header>
-  <h1>Super Cat: one prompt, four agents</h1>
+  <h1>Super Cat: one prompt, four runs</h1>
   <div class="prompt">Prompt: <q>создай проект mario-like game потом для проекта https://github.com/phaserjs/phaser установи набор скиллов потом набросай пиксельный первый уровень с гумбами, черепахами, монетами, грибом</q></div>
   <span class="hint">Click a game to play · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd> to switch</span>
   <div class="controls" role="group" aria-label="Layout">
@@ -192,7 +186,7 @@
   const VERSIONS = [
     {
       who: 'Claude Code',
-      where: 'VS Code extension',
+      where: 'VS Code + Knowledge Twin',
       model: 'Opus 5.5',
       play: 'https://teslanika.github.io/Super-cat-game/',
       repo: 'https://github.com/teslanika/Super-cat-game',
@@ -215,12 +209,12 @@
       stats: 'game in 13m44s · 35.7K output tokens · hero changed to a cat in a follow-up',
     },
     {
-      who: 'Kimi Code',
-      where: 'CLI',
-      model: 'K2.8 Preview, high effort',
-      play: 'https://teslanika.github.io/super-cat-game-kimi/',
-      repo: 'https://github.com/teslanika/super-cat-game-kimi',
-      stats: 'prompt adds «вместо марио - кот»',
+      who: 'Claude Code',
+      where: 'VS Code, no second brain',
+      model: '',
+      play: 'https://teslanika.github.io/super-cat-game-no-secondbrain/',
+      repo: 'https://github.com/teslanika/super-cat-game-no-secondbrain',
+      stats: 'no Knowledge Twin or other second-brain setup',
     },
   ];
 
@@ -301,6 +295,10 @@
   // Focus layout: the active game takes the big left column, the other three stack on the right.
   function place() {
     const focus = arena.dataset.layout === 'focus';
+    const n = tiles.length;
+    const cols = n <= 4 ? 2 : 3;
+    arena.style.gridTemplateColumns = focus ? '3fr 1fr' : `repeat(${cols}, 1fr)`;
+    arena.style.gridTemplateRows = focus ? `repeat(${n - 1}, 1fr)` : `repeat(${Math.ceil(n / cols)}, 1fr)`;
     let row = 1;
     tiles.forEach((t, j) => {
       const s = t.el.style;
@@ -308,7 +306,7 @@
         s.gridColumn = s.gridRow = '';
       } else if (j === (active < 0 ? 0 : active)) {
         s.gridColumn = '1';
-        s.gridRow = '1 / span 3';
+        s.gridRow = `1 / span ${n - 1}`;
       } else {
         s.gridColumn = '2';
         s.gridRow = String(row++);
@@ -323,6 +321,8 @@
     place();
     if (active >= 0) focusFrame(tiles[active]);
   }
+
+  place();
 
   document.querySelectorAll('[data-set-layout]').forEach(b =>
     b.addEventListener('click', () => setLayout(b.dataset.setLayout)));
