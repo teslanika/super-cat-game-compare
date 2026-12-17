@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Super Cat: one prompt, four runs</title>
+<title>Super Cat: one prompt, five runs</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -178,16 +178,16 @@
 </head>
 <body>
 <header>
-  <h1>Super Cat: one prompt, four runs</h1>
+  <h1>Super Cat: one prompt, five runs</h1>
   <div class="prompt">Prompt: <q>создай проект mario-like game потом для проекта https://github.com/phaserjs/phaser установи набор скиллов потом набросай пиксельный первый уровень с гумбами, черепахами, монетами, грибом</q></div>
-  <span class="hint">Click a game to play · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd> to switch</span>
+  <span class="hint">Click a game to play · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>5</kbd> to switch</span>
   <div class="controls" role="group" aria-label="Layout">
     <button type="button" data-set-layout="grid" aria-pressed="true">Grid</button>
     <button type="button" data-set-layout="focus" aria-pressed="false">Focus</button>
   </div>
 </header>
 
-<p class="note">Versions 1–3 were made with a second brain (the author's own notes, rules and memory the agent reads before it works). Version 4 was made without one: the same prompt in a clean Claude Code session.</p>
+<p class="note">Versions 1–3 and 5 were made with a second brain (the author's own notes, rules and memory the agent reads before it works). Version 4 was made without one: the same prompt in a clean Claude Code session.</p>
 
 <main id="arena" data-layout="grid"></main>
 
@@ -225,6 +225,14 @@
       play: 'https://teslanika.github.io/super-cat-game-no-secondbrain/',
       repo: 'https://github.com/teslanika/super-cat-game-no-secondbrain',
       stats: 'the only run without a second brain · hero changed to a cat in a follow-up',
+    },
+    {
+      who: 'Kimi Code',
+      where: 'VS Code + second brain',
+      model: 'K2.8 Preview · high effort',
+      play: 'https://teslanika.github.io/super-cat-game-kimi/',
+      repo: 'https://github.com/teslanika/super-cat-game-kimi',
+      stats: 'game in 19m32s · 89.2K output tokens · hero changed to a cat in a follow-up',
     },
   ];
 
@@ -314,7 +322,7 @@
     try { t.frame.contentWindow.focus(); } catch (e) { /* cross-origin: frame.focus() is enough */ }
   }
 
-  // Focus layout: the active game takes the big left column, the other three stack on the right.
+  // Focus layout: the active game takes the big left column, the others stack on the right.
   function place() {
     const focus = arena.dataset.layout === 'focus';
     const n = tiles.length;
@@ -349,7 +357,7 @@
   document.querySelectorAll('[data-set-layout]').forEach(b =>
     b.addEventListener('click', () => setLayout(b.dataset.setLayout)));
 
-  // Alt+1..4 switches games, even while a game holds keyboard focus (all pages share this origin).
+  // Alt+1..5 switches games, even while a game holds keyboard focus (all pages share this origin).
   function onKey(e) {
     if (!e.altKey) return;
     const n = Number(e.code.replace('Digit', ''));
