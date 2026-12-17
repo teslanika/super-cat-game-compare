@@ -224,7 +224,7 @@
       model: '',
       play: 'https://teslanika.github.io/super-cat-game-no-secondbrain/',
       repo: 'https://github.com/teslanika/super-cat-game-no-secondbrain',
-      stats: 'the only run without a second brain',
+      stats: 'the only run without a second brain · hero changed to a cat in a follow-up',
     },
   ];
 
@@ -242,6 +242,7 @@
         ${v.model ? `<span class="model">${v.model}</span>` : ''}
         <span class="stats">${v.stats}</span>
         <span class="links">
+          <a href="#" data-reload="${i}" title="Reload this game">reload ↻</a>
           <a href="${v.play}" target="_blank" rel="noopener">open ↗</a>
           <a href="${v.repo}" target="_blank" rel="noopener">code ↗</a>
         </span>
@@ -273,7 +274,7 @@
     }
 
     const frame = document.createElement('iframe');
-    frame.src = t.v.play;
+    frame.src = fresh(t.v.play);
     frame.title = `${t.v.who} version of Super Cat`;
     frame.setAttribute('allow', 'fullscreen; autoplay');
     frame.addEventListener('load', () => hookKeys(frame));
@@ -288,6 +289,17 @@
     t.frame = frame;
     if (i === active) focusFrame(t);
   }
+
+  // A fresh query string makes the browser refetch the game's page instead of a cached copy.
+  const fresh = url => `${url}?t=${Date.now()}`;
+
+  arena.addEventListener('click', e => {
+    const link = e.target.closest('[data-reload]');
+    if (!link) return;
+    e.preventDefault();
+    const t = tiles[Number(link.dataset.reload)];
+    if (t.frame) t.frame.src = fresh(t.v.play);
+  });
 
   function activate(i) {
     active = i;
