@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Cat: one prompt, four agents</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #101114;
+    --tile: #1a1c21;
+    --line: #2a2d34;
+    --text: #e8e9ec;
+    --muted: #8b909a;
+    --accent: #ffc700;
+    --gap: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+  .prompt {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prompt q { color: var(--text); }
+  .controls { display: flex; gap: 6px; align-items: center; }
+  .controls button {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .controls button[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  kbd {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 4px;
+    font: 11px ui-monospace, monospace;
+  }
+
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: var(--gap);
+    padding: var(--gap);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  main[data-layout="focus"] {
+    grid-template-columns: 3fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+  }
+
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--tile);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .tile:hover { border-color: #4a4e58; }
+  .tile.is-active { border-color: var(--accent); }
+
+  .bar {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+  }
+  .num {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    background: var(--line);
+    font-size: 12px;
+    font-weight: 700;
+    align-self: center;
+  }
+  .is-active .num { background: var(--accent); color: var(--bg); }
+  .who { font-weight: 650; white-space: nowrap; }
+  .model { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .stats {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .links { display: flex; gap: 8px; font-size: 12px; white-space: nowrap; }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--text); }
+
+  .screen { position: relative; flex: 1; min-height: 0; background: #000; }
+  .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .cover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(16, 17, 20, .35);
+    cursor: pointer;
+    border: 0;
+    width: 100%;
+    color: var(--text);
+    font: inherit;
+  }
+  .cover span {
+    opacity: 0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .7);
+    transition: opacity .15s;
+  }
+  .cover:hover span, .cover:focus-visible span { opacity: 1; }
+  .is-active .cover { display: none; }
+
+  .pending {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--muted);
+    padding: 16px;
+  }
+  .pending strong { display: block; color: var(--text); margin-bottom: 4px; }
+
+  /* Small side tiles in focus layout: keep only the essentials in the bar */
+  main[data-layout="focus"] .tile:not(.is-active) .stats,
+  main[data-layout="focus"] .tile:not(.is-active) .model,
+  main[data-layout="focus"] .tile:not(.is-active) .links { display: none; }
+
+  @media (max-width: 900px) {
+    .prompt, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Super Cat: one prompt, four agents</h1>
+  <div class="prompt">Prompt: <q>создай проект mario-like game потом для проекта https://github.com/phaserjs/phaser установи набор скиллов потом набросай пиксельный первый уровень с гумбами, черепахами, монетами, грибом</q></div>
+  <span class="hint">Click a game to play · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd> to switch</span>
+  <div class="controls" role="group" aria-label="Layout">
+    <button type="button" data-set-layout="grid" aria-pressed="true">Grid</button>
+    <button type="button" data-set-layout="focus" aria-pressed="false">Focus</button>
+  </div>
+</header>
+
+<main id="arena" data-layout="grid"></main>
+
+<script>
+  // One entry per version, in the order they were made.
+  const VERSIONS = [
+    {
+      who: 'Claude Code',
+      where: 'VS Code extension',
+      model: 'Opus 5.5',
+      play: 'https://teslanika.github.io/Super-cat-game/',
+      repo: 'https://github.com/teslanika/Super-cat-game',
+      stats: 'game in 13m50s · 75.2K output tokens',
+    },
+    {
+      who: 'Claude',
+      where: 'desktop app',
+      model: '',
+      play: 'https://teslanika.github.io/super-cat-game-claude/',
+      repo: 'https://github.com/teslanika/super-cat-game-claude',
+      stats: 'time and tokens not recorded',
+    },
+    {
+      who: 'Codex',
+      where: 'VS Code extension',
+      model: 'gpt-6.1-sol',
+      play: 'https://teslanika.github.io/super-cat-game-codex/',
+      repo: 'https://github.com/teslanika/super-cat-game-codex',
+      stats: 'game in 13m44s · 35.7K output tokens · hero changed to a cat in a follow-up',
+    },
+    {
+      who: 'Kimi Code',
+      where: 'CLI',
+      model: 'K2.8 Preview, Max',
+      play: 'https://teslanika.github.io/super-cat-game-kimi/',
+      repo: 'https://github.com/teslanika/super-cat-game-kimi',
+      stats: 'prompt adds «вместо марио - кот»',
+    },
+  ];
+
+  const arena = document.getElementById('arena');
+  const tiles = [];
+  let active = -1;
+
+  VERSIONS.forEach((v, i) => {
+    const tile = document.createElement('section');
+    tile.className = 'tile';
+    tile.innerHTML = `
+      <div class="bar">
+        <span class="num">${i + 1}</span>
+        <span class="who">${v.who} <span class="model">· ${v.where}</span></span>
+        ${v.model ? `<span class="model">${v.model}</span>` : ''}
+        <span class="stats">${v.stats}</span>
+        <span class="links">
+          <a href="${v.play}" target="_blank" rel="noopener">open ↗</a>
+          <a href="${v.repo}" target="_blank" rel="noopener">code ↗</a>
+        </span>
+      </div>
+      <div class="screen">
+        <div class="pending"><div><strong>Checking…</strong></div></div>
+      </div>`;
+    arena.appendChild(tile);
+    tiles.push({ el: tile, v, frame: null });
+    load(i);
+  });
+
+  // Mount the game only once its page is published; until then show a placeholder and recheck.
+  async function load(i) {
+    const t = tiles[i];
+    const screen = t.el.querySelector('.screen');
+    let ok = false;
+    try {
+      const res = await fetch(t.v.play, { method: 'HEAD', cache: 'no-store' });
+      ok = res.ok;
+    } catch (e) {
+      ok = false;
+    }
+
+    if (!ok) {
+      screen.innerHTML = `<div class="pending"><div><strong>${t.v.who} is still building this version</strong>The page checks again every minute.</div></div>`;
+      setTimeout(() => load(i), 60000);
+      return;
+    }
+
+    const frame = document.createElement('iframe');
+    frame.src = t.v.play;
+    frame.title = `${t.v.who} version of Super Cat`;
+    frame.setAttribute('allow', 'fullscreen; autoplay');
+    frame.addEventListener('load', () => hookKeys(frame));
+
+    const cover = document.createElement('button');
+    cover.type = 'button';
+    cover.className = 'cover';
+    cover.innerHTML = '<span>▶ Click to play</span>';
+    cover.addEventListener('click', () => activate(i));
+
+    screen.replaceChildren(frame, cover);
+    t.frame = frame;
+    if (i === active) focusFrame(t);
+  }
+
+  function activate(i) {
+    active = i;
+    tiles.forEach((t, j) => t.el.classList.toggle('is-active', j === i));
+    place();
+    focusFrame(tiles[i]);
+  }
+
+  function focusFrame(t) {
+    if (!t.frame) return;
+    t.frame.focus();
+    try { t.frame.contentWindow.focus(); } catch (e) { /* cross-origin: frame.focus() is enough */ }
+  }
+
+  // Focus layout: the active game takes the big left column, the other three stack on the right.
+  function place() {
+    const focus = arena.dataset.layout === 'focus';
+    let row = 1;
+    tiles.forEach((t, j) => {
+      const s = t.el.style;
+      if (!focus) {
+        s.gridColumn = s.gridRow = '';
+      } else if (j === (active < 0 ? 0 : active)) {
+        s.gridColumn = '1';
+        s.gridRow = '1 / span 3';
+      } else {
+        s.gridColumn = '2';
+        s.gridRow = String(row++);
+      }
+    });
+  }
+
+  function setLayout(name) {
+    arena.dataset.layout = name;
+    document.querySelectorAll('[data-set-layout]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.setLayout === name)));
+    place();
+    if (active >= 0) focusFrame(tiles[active]);
+  }
+
+  document.querySelectorAll('[data-set-layout]').forEach(b =>
+    b.addEventListener('click', () => setLayout(b.dataset.setLayout)));
+
+  // Alt+1..4 switches games, even while a game holds keyboard focus (all pages share this origin).
+  function onKey(e) {
+    if (!e.altKey) return;
+    const n = Number(e.code.replace('Digit', ''));
+    if (n >= 1 && n <= tiles.length) {
+      e.preventDefault();
+      e.stopPropagation();
+      activate(n - 1);
+    }
+  }
+  document.addEventListener('keydown', onKey, true);
+
+  function hookKeys(frame) {
+    try { frame.contentWindow.addEventListener('keydown', onKey, true); } catch (e) { /* other origin */ }
+  }
+</script>
+</body>
+</html>
