@@ -64,6 +64,14 @@
     font: 11px ui-monospace, monospace;
   }
 
+  .note {
+    margin: 0;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
   main {
     flex: 1;
     min-height: 0;
@@ -179,6 +187,8 @@
   </div>
 </header>
 
+<p class="note">Versions 1–3 were made with a second brain (the author's own notes, rules and memory the agent reads before it works). Version 4 was made without one: the same prompt in a clean Claude Code session.</p>
+
 <main id="arena" data-layout="grid"></main>
 
 <script>
@@ -186,7 +196,7 @@
   const VERSIONS = [
     {
       who: 'Claude Code',
-      where: 'VS Code + Knowledge Twin',
+      where: 'VS Code + second brain',
       model: 'Opus 5.5',
       play: 'https://teslanika.github.io/Super-cat-game/',
       repo: 'https://github.com/teslanika/Super-cat-game',
@@ -194,7 +204,7 @@
     },
     {
       who: 'Claude',
-      where: 'desktop app',
+      where: 'desktop app + second brain',
       model: '',
       play: 'https://teslanika.github.io/super-cat-game-claude/',
       repo: 'https://github.com/teslanika/super-cat-game-claude',
@@ -202,7 +212,7 @@
     },
     {
       who: 'Codex',
-      where: 'VS Code extension',
+      where: 'VS Code + second brain',
       model: 'gpt-6.1-sol',
       play: 'https://teslanika.github.io/super-cat-game-codex/',
       repo: 'https://github.com/teslanika/super-cat-game-codex',
@@ -214,7 +224,7 @@
       model: '',
       play: 'https://teslanika.github.io/super-cat-game-no-secondbrain/',
       repo: 'https://github.com/teslanika/super-cat-game-no-secondbrain',
-      stats: 'no Knowledge Twin or other second-brain setup',
+      stats: 'the only run without a second brain',
     },
   ];
 
